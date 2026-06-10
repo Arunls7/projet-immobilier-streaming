@@ -1,0 +1,10 @@
+# Dépendances Python du projet
+# PySpark 3.5.x est compatible avec le package GraphFrames 0.8.4-spark3.5
+pyspark==3.5.1
+
+# GraphFrames côté Python (le JAR Scala est fourni via --packages au spark-submit,
+# voir README). Le wrapper Python est optionnel mais pratique :
+graphframes==0.6
+
+# Le dashboard et le générateur n'utilisent que la librairie standard de Python.
+# (http.server, json, random, datetime) — aucune dépendance supplémentaire requise.
