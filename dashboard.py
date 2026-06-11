@@ -1,22 +1,7 @@
-"""
-================================================================================
- DASHBOARD DE VISUALISATION DYNAMIQUE — Graphe de connexions immobilier
-================================================================================
-Serveur HTTP léger (librairie standard uniquement) qui :
-  - sert une page HTML affichant le GRAPHE DE CONNEXIONS (vis-network, via CDN) ;
-  - expose un endpoint /api/graph renvoyant l'état courant (vertices/edges/
-    metrics) matérialisé par le pipeline Spark.
+# Dashboard — graphe de connexions immobilier en temps réel
+# Serveur HTTP minimal qui sert la page HTML + l'API /api/graph
+# Lancement : python dashboard.py  puis ouvrir http://127.0.0.1:8080
 
-La page se rafraîchit automatiquement toutes les REFRESH_SECONDS secondes,
-reflétant l'évolution des degrés des nœuds et les nouvelles connexions.
-
-Sommets colorés par type : Utilisateur (U), Vendeur (S), Bien (P).
-
-Lancement :
-    python dashboard.py
-Puis ouvrir http://127.0.0.1:8080
-================================================================================
-"""
 import json
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -72,7 +57,7 @@ PAGE = """<!DOCTYPE html>
 </head>
 <body>
 <header>
-  <h1>🏠 Graphe d'interactions immobilières</h1>
+  <h1>Graphe d'interactions immobilières</h1>
   <span class="pill">rafraîchissement auto · __REFRESH__s</span>
   <div class="kpis">
     <div class="kpi"><div class="v" id="k_nodes">–</div><div class="l">Sommets</div></div>
@@ -125,17 +110,13 @@ async function refresh(){
     document.getElementById("k_batch").textContent = fmt(m.batch_id);
     document.getElementById("k_cc").textContent = fmt(m.n_connected_components);
 
-    // Sommets
     const seen = new Set();
     (g.vertices||[]).forEach(v=>{
       seen.add(v.id);
-      const item = { id:v.id, label:v.label, color:COLORS[v.type]||"#888",
-                     title:`${v.id} (${v.type})` };
-      nodes.update(item);
+      nodes.update({ id:v.id, label:v.label, color:COLORS[v.type]||"#888", title:`${v.id} (${v.type})` });
     });
     nodes.getIds().forEach(id=>{ if(!seen.has(id)) nodes.remove(id); });
 
-    // Arêtes
     const ekeys = new Set();
     (g.edges||[]).forEach(e=>{
       const id = e.src+"|"+e.dst+"|"+e.relationship;
@@ -145,13 +126,11 @@ async function refresh(){
     });
     edges.getIds().forEach(id=>{ if(!ekeys.has(id)) edges.remove(id); });
 
-    // Volumes par relation
     const rc = m.relationship_counts || {};
     document.getElementById("rels").innerHTML =
       Object.keys(rc).sort().map(k=>`<div class="rel"><span>${k}</span><b>${fmt(rc[k])}</b></div>`).join("")
       || "<div class='rel'>—</div>";
 
-    // Top degré
     const rows = (m.top_degree||[]).map(d=>`<tr><td>${d.id}</td><td class="r">${d.degree}</td></tr>`).join("");
     document.getElementById("topdeg").querySelector("tbody").innerHTML = rows || "<tr><td>—</td></tr>";
 
@@ -170,7 +149,7 @@ setInterval(refresh, REFRESH);
 
 
 class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *a):  # silence les logs HTTP
+    def log_message(self, *a):
         pass
 
     def _send(self, body, content_type="application/json"):
@@ -192,24 +171,17 @@ class Handler(BaseHTTPRequestHandler):
             }
             self._send(json.dumps(payload), "application/json")
         else:
-            self._send(PAGE.replace("__REFRESH__", str(config.REFRESH_SECONDS)),
-                       "text/html")
+            self._send(PAGE.replace("__REFRESH__", str(config.REFRESH_SECONDS)), "text/html")
 
 
 def main():
     os.makedirs(config.GRAPH_STATE_DIR, exist_ok=True)
     srv = ThreadingHTTPServer((config.DASHBOARD_HOST, config.DASHBOARD_PORT), Handler)
-    url = f"http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}"
-    print("=" * 70)
-    print(" DASHBOARD GRAPHE IMMOBILIER")
-    print(f"  Ouvrez votre navigateur sur : {url}")
-    print(f"  Rafraîchissement : toutes les {config.REFRESH_SECONDS}s")
-    print("  Ctrl+C pour arrêter.")
-    print("=" * 70)
+    print(f"Dashboard dispo sur http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}")
+    print(f"Rafraîchissement toutes les {config.REFRESH_SECONDS}s — Ctrl+C pour arrêter")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
-        print("\nArrêt du dashboard.")
         srv.shutdown()
 
 
