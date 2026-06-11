@@ -1,4 +1,4 @@
-# 🏠 Plateforme de Streaming Infini — Interactions Immobilières
+#  Plateforme de Streaming Infini — Interactions Immobilières
 
 Projet d'ingénierie Big Data : un flux **infini** d'interactions utilisateurs sur des annonces immobilières (style *LeBonCoin Immo*), traité en temps réel avec **PySpark Structured Streaming**, modélisé en **graphe de connexions** via **GraphFrames**, et visualisé dans un **dashboard dynamique** qui se rafraîchit au fil de l'eau.
 
